@@ -21,13 +21,13 @@ It finds the Claude Code history folder (`.claude/projects` in your home folder)
 | `--out <file.html>` | Save the page somewhere else |
 | `--no-open` | Do not open the browser |
 
-`year-with-claude.js` is the single file in `dist/`. From this folder you can also run `node recap.js`.
+`year-with-claude.js` is the single file in `dist/`: [download it](https://github.com/Cloudzbit/year-with-claude/raw/main/dist/year-with-claude.js). From this folder you can also run `node recap.js`.
 
 ## /year in Claude Code
 
 Install once, then type `/year` in Claude Code or the Code tab of the desktop app. The recap opens by itself.
 
-- **From the zip:** unzip `dist/year-skill.zip` into the `skills` folder inside `.claude` in your home folder, so that `.claude/skills/year/SKILL.md` exists. Start a new session.
+- **From the zip:** [download year-skill.zip](https://github.com/Cloudzbit/year-with-claude/raw/main/dist/year-skill.zip) and unzip it into the `skills` folder inside `.claude` in your home folder, so that `.claude/skills/year/SKILL.md` exists. Start a new session.
 - **As a plugin:** run `/plugin marketplace add Cloudzbit/year-with-claude`, then `/plugin install year-recap@year-recap`.
 
 ## What it covers

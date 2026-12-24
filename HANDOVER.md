@@ -55,7 +55,7 @@ Nothing can scan a Claude account directly. A web page cannot read a disk withou
 /plugin install year-recap@year-recap
 ```
 
-While the repository is private, only people with access to it can do this.
+The repository is public, so anyone can do this.
 
 ## How it counts
 
@@ -94,8 +94,8 @@ While the repository is private, only people with access to it can do this.
 
 ## Open items for the owner
 
-- **Licence.** There is no LICENSE file. Until one is added, other people have no stated right to reuse the code. The plugin directory also refuses a submission without one.
-- **Visibility.** The repository was created private. Teammates need to be added as collaborators, or the repository made public, before they can download from it or install the plugin.
+- **Licence.** There is no LICENSE file, by the owner's choice for now. People can see and download the code, but they have no stated right to reuse or change it until a licence is added. The plugin directory also refuses a submission without one.
+- **Visibility.** The repository was made public on 24 December 2026 at the owner's request, with no licence added. Anyone can download from it or install the plugin.
 - **Artifact is one fix behind.** The live artifact still says a Claude.ai export can be up to about 1.4 GB. The real limit is about 500 MB, and this repository has the corrected page. Publish `index.html` to the artifact again to bring it in line.
 - **Company rules.** Check that teammates are allowed to load their work history into a shared page or script.
 - **Year rollover.** In January and February the default year is the previous one. After that it is the current one. `--year` overrides it.
