@@ -1,0 +1,6 @@
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
+# an unzipped copy of the skill zip; the zip itself is what ships
+dist/year-skill/

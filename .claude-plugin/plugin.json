@@ -1,0 +1,15 @@
+{
+  "name": "year-recap",
+  "version": "1.0.0",
+  "description": "Adds /year: an unofficial recap of your year with Claude, counted from the Claude Code history on your own computer. Nothing is uploaded.",
+  "author": {
+    "name": "Cloudzbit"
+  },
+  "repository": "https://github.com/Cloudzbit/year-with-claude",
+  "keywords": [
+    "recap",
+    "year-in-review",
+    "wrapped",
+    "claude-code"
+  ]
+}

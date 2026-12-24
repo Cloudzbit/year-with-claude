@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Year with Claude</title>
+<meta name="claude:search" content="A recap page that counts your year of Claude use from the history files already on your own computer. You choose your Claude Code projects folder or a Claude.ai export, then page through prompts sent, active days, streaks, busiest hours and tools, and save a share card. Poster-style pages in blue, red and yellow with huge condensed numbers. Similar to a year in review or a Wrapped.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600&family=Martian+Mono:wght@400;600&family=Sofia+Sans+Extra+Condensed:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Riso zine: one flat colour page per stat, one huge condensed numeral with an
+     off-register second colour, mono captions. Pages sit in a sideways scroller. */
+  --ink: #15133B;
+  --paper: #F2EDE1;
+  --cobalt: #2B3FE6;
+  --tomato: #FF4B33;
+  --tomato-text: #DD3019;   /* the same red, deep enough to read on paper */
+  --butter: #FFD03B;
+  --display: "Sofia Sans Extra Condensed", "Barlow Condensed", "Arial Narrow", Impact, sans-serif;
+  --body: "Hanken Grotesk", system-ui, "Segoe UI", sans-serif;
+  --mono: "Martian Mono", ui-monospace, Consolas, monospace;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 clamp(15px, .4vw + 13px, 17px)/1.5 var(--body); }
+button, select { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--fg, var(--ink)); outline-offset: 3px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.label { font: 600 clamp(11px, .2vw + 10px, 12px)/1.3 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+.btn {
+  font: 600 clamp(12px, .2vw + 11px, 13px)/1 var(--mono); letter-spacing: .06em; text-transform: uppercase;
+  padding: 15px 18px; border: 2px solid var(--fg, var(--ink)); cursor: pointer;
+  background: var(--fg, var(--ink)); color: var(--bg, var(--paper));
+  box-shadow: 4px 4px 0 var(--hi, var(--tomato)); transition: transform .12s, box-shadow .12s;
+}
+.btn:hover { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--hi, var(--tomato)); }
+.btn.quiet { background: transparent; color: var(--fg, var(--ink)); box-shadow: none; }
+.btn.quiet:hover { transform: none; background: color-mix(in srgb, var(--fg, var(--ink)) 12%, transparent); }
+.btn[aria-pressed="true"] { background: var(--fg, var(--ink)); color: var(--bg, var(--paper)); }
+
+/* ---------- Setup ---------- */
+.top {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px;
+  padding: 16px clamp(16px, 4vw, 48px); border-bottom: 2px solid var(--ink);
+}
+.setup-grid {
+  display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, .7fr);
+  gap: clamp(28px, 5vw, 72px); align-items: start;
+  max-width: 1280px; margin: 0 auto; padding: clamp(24px, 5vw, 56px) clamp(16px, 4vw, 48px) 56px;
+}
+.intro { display: grid; gap: 24px; min-width: 0; }
+h1 {
+  margin: 0; font: 900 clamp(64px, 11.5vw, 164px)/.84 var(--display);
+  text-transform: uppercase; text-wrap: balance;
+}
+h1 em { font-style: normal; color: var(--tomato-text); text-shadow: .035em .035em 0 var(--butter); }
+.lead { margin: 0; max-width: 58ch; font-size: clamp(17px, .5vw + 15px, 19px); }
+.year-row { display: flex; align-items: center; gap: 12px; }
+select {
+  padding: 10px 14px; border: 2px solid var(--ink); background: var(--paper);
+  font: 600 clamp(13px, .2vw + 12px, 14px)/1 var(--mono); border-radius: 0;
+}
+.sources { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.src { border: 2px solid var(--ink); padding: 20px; display: grid; gap: 14px; align-content: start; min-width: 0; }
+.src h2 { margin: 0; font: 900 clamp(28px, 2vw + 20px, 34px)/1 var(--display); text-transform: uppercase; }
+.src p { margin: 0; font-size: clamp(14px, .3vw + 13px, 15px); }
+.paths { display: grid; gap: 6px; }
+.path { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.path code {
+  font: 400 clamp(11px, .2vw + 10px, 12px)/1.4 var(--mono); overflow-x: auto; white-space: nowrap; padding: 7px 8px;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+.path.mine code { background: var(--butter); }
+.copy {
+  font: 600 clamp(10px, .2vw + 9px, 11px)/1 var(--mono); text-transform: uppercase; letter-spacing: .06em;
+  padding: 8px 9px; border: 2px solid var(--ink); background: transparent; cursor: pointer;
+}
+.copy:hover { background: var(--ink); color: var(--paper); }
+.fine { font-size: clamp(13px, .2vw + 12px, 14px); color: color-mix(in srgb, var(--ink) 78%, transparent); margin: 0; max-width: 62ch; }
+.alert { border: 2px solid var(--tomato); background: color-mix(in srgb, var(--tomato) 12%, var(--paper)); padding: 14px 16px; margin: 0; }
+.row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.sample { display: grid; gap: 14px; justify-items: start; min-width: 0; }
+.sample figure { margin: 0; position: relative; width: 100%; max-width: 380px; }
+.sample img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; background: var(--cobalt); box-shadow: 10px 10px 0 var(--ink); }
+.stamp {
+  position: absolute; top: -18px; right: -22px; transform: rotate(8deg);
+  font: 900 clamp(28px, 3vw, 40px)/1 var(--display); letter-spacing: .06em; text-transform: uppercase; color: var(--tomato-text);
+  border: 4px solid var(--tomato-text); padding: 6px 14px 3px; background: var(--paper);
+}
+body.dropping::after {
+  content: "Drop to count it"; position: fixed; inset: 12px; z-index: 20; display: grid; place-items: center;
+  border: 4px dashed var(--paper); background: color-mix(in srgb, var(--cobalt) 94%, transparent);
+  color: var(--paper); font: 900 clamp(48px, 9vw, 120px)/1 var(--display); text-transform: uppercase;
+}
+@media (max-width: 900px) {
+  .setup-grid { grid-template-columns: minmax(0, 1fr); }
+  .sources { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---------- Scanning ---------- */
+#scan {
+  position: fixed; top: 0; left: 0; width: 100%; height: 100dvh; max-height: 100%; z-index: 10; display: grid; place-items: center; padding: 24px;
+  background: var(--cobalt); color: var(--paper); --fg: var(--paper); --bg: var(--cobalt); --hi: var(--butter);
+}
+.scan-box { display: grid; gap: 18px; justify-items: start; width: min(100%, 640px); }
+.pct { margin: 0; font: 900 clamp(120px, 30vw, 300px)/.8 var(--display); text-shadow: .03em .03em 0 var(--butter); font-variant-numeric: tabular-nums; }
+.track { width: 100%; height: 12px; border: 2px solid var(--paper); }
+.track i { display: block; height: 100%; width: 0; background: var(--butter); }
+#scan p { margin: 0; }
+
+/* ---------- Story ---------- */
+#story { position: fixed; top: 0; left: 0; width: 100%; height: 100dvh; max-height: 100%; z-index: 5; display: flex; flex-direction: column; background: var(--ink); }
+.deck { flex: 1; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.deck::-webkit-scrollbar { display: none; }
+.page {
+  flex: 0 0 100%; min-width: 0; scroll-snap-align: start; overflow: hidden auto; display: flex; position: relative;
+  background: var(--bg); color: var(--fg);
+}
+.page::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .07;
+  background-image: radial-gradient(currentColor 1px, transparent 1.3px); background-size: 7px 7px;
+}
+.page[data-ground="cobalt"] { --bg: var(--cobalt); --fg: var(--paper); --hi: var(--butter); }
+.page[data-ground="paper"]  { --bg: var(--paper);  --fg: var(--ink);   --hi: var(--tomato); }
+.page[data-ground="butter"] { --bg: var(--butter); --fg: var(--ink);   --hi: var(--cobalt); }
+.page[data-ground="tomato"] { --bg: var(--tomato); --fg: var(--ink);   --hi: var(--paper); }
+.page[data-ground="ink"]    { --bg: var(--ink);    --fg: var(--paper); --hi: var(--butter); }
+.sheet {
+  position: relative; margin: auto; width: min(100% - 32px, 960px);
+  padding: clamp(20px, 4vh, 48px) 0; display: grid; gap: clamp(12px, 2.4vh, 24px); justify-items: start;
+}
+.sheet > * { margin: 0; max-width: 100%; }
+.sheet p { margin: 0; }
+.eyebrow { font: 600 clamp(11px, .2vw + 10px, 12px)/1.3 var(--mono); letter-spacing: .1em; text-transform: uppercase; border: 2px solid currentColor; padding: 7px 10px; }
+.lede { font: 700 clamp(30px, 5vw, 54px)/1 var(--display); text-transform: uppercase; }
+.lede b { font-weight: 900; color: var(--hi); }
+.page[data-ground="tomato"] .lede b, .page[data-ground="butter"] .lede b { text-decoration: underline; text-decoration-thickness: .08em; text-underline-offset: .12em; color: inherit; }
+.numeral {
+  font: 900 min(calc(210vw / var(--len, 5)), 40vh, 330px)/.8 var(--display);
+  text-shadow: .03em .03em 0 var(--hi); font-variant-numeric: tabular-nums; white-space: nowrap;
+  text-transform: uppercase; transform-origin: 20% 60%;
+}
+.numeral.word { font-size: min(calc(230vw / var(--len, 8)), 26vh, 230px); white-space: normal; text-wrap: balance; }
+.note { font-size: clamp(15px, .4vw + 13px, 17px); max-width: 56ch; }
+.note b { font-weight: 600; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px 40px; width: 100%; }
+.pair > div { display: grid; gap: 4px; align-content: start; min-width: 0; }
+.mid { font: 900 clamp(64px, 12vw, 150px)/.82 var(--display); text-shadow: .03em .03em 0 var(--hi); font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: no-preference) {
+  .page.is-current .numeral, .page.is-current .mid { animation: stamp .45s cubic-bezier(.2, 1.5, .4, 1) both; }
+  @keyframes stamp { from { transform: scale(1.1) rotate(-2deg); } to { transform: none; } }
+}
+
+.heatwrap { width: 100%; display: grid; gap: 6px; }
+.heat { display: grid; grid-template-columns: repeat(54, minmax(0, 1fr)); grid-template-rows: repeat(7, auto); grid-auto-flow: column; gap: 2px; }
+.heat i { aspect-ratio: 1; background: color-mix(in srgb, var(--fg) 10%, transparent); }
+.heat i.x { background: none; }
+.heat i.l1 { background: color-mix(in srgb, var(--fg) 34%, transparent); }
+.heat i.l2 { background: color-mix(in srgb, var(--fg) 60%, transparent); }
+.heat i.l3 { background: var(--fg); }
+.heat i.l4 { background: var(--hi); }
+.months { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); font: 400 clamp(10px, .2vw + 9px, 11px)/1 var(--mono); }
+
+.bars { width: 100%; display: flex; align-items: flex-end; gap: 3px; height: clamp(110px, 22vh, 200px); margin-bottom: 22px; }
+.bar { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; position: relative; }
+.bar .fill { background: var(--fg); min-height: 2px; }
+.bar.peak .fill { background: var(--hi); outline: 2px solid var(--fg); outline-offset: -2px; }
+.bar .lab { position: absolute; top: calc(100% + 6px); left: 0; font: 400 clamp(10px, .2vw + 9px, 11px)/1 var(--mono); white-space: nowrap; }
+
+.ranks { width: 100%; display: grid; gap: 10px; }
+.rank { display: grid; grid-template-columns: minmax(0, 11em) minmax(0, 1fr) auto; gap: 12px; align-items: center; font: 600 clamp(12px, .2vw + 11px, 13px)/1.2 var(--mono); }
+.rank .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rank .meter { height: 16px; background: color-mix(in srgb, var(--fg) 14%, transparent); }
+.rank .meter i { display: block; height: 100%; background: var(--fg); }
+.rank:first-child .meter i { background: var(--hi); }
+.rank .n { font-variant-numeric: tabular-nums; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { font: 600 clamp(11px, .2vw + 10px, 12px)/1 var(--mono); padding: 8px 10px; border: 2px solid currentColor; text-transform: uppercase; letter-spacing: .05em; }
+
+.card-grid { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: clamp(20px, 4vw, 48px); align-items: center; width: 100%; }
+.card-grid img { display: block; max-width: 100%; max-height: min(66vh, 620px); width: auto; height: auto; box-shadow: 10px 10px 0 var(--fg); }
+.card-side { display: grid; gap: 16px; justify-items: start; min-width: 0; }
+@media (max-width: 760px) { .card-grid { grid-template-columns: minmax(0, 1fr); } .card-grid img { max-height: 52vh; } }
+
+.bar-nav {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px clamp(12px, 3vw, 28px); background: var(--ink); color: var(--paper);
+  --fg: var(--paper); --bg: var(--ink); --hi: var(--tomato);
+}
+.bar-nav .btn { padding: 11px 13px; box-shadow: none; }
+.dots { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.dots button { width: 22px; height: 8px; padding: 0; border: 2px solid var(--paper); background: transparent; cursor: pointer; }
+.dots button[aria-current="true"] { background: var(--butter); border-color: var(--butter); }
+.bar-nav .side { display: flex; gap: 8px; align-items: center; }
+@media (max-width: 560px) { .bar-nav .hide-s { display: none; } }
+</style>
+</head>
+<body>
+
+<div id="setup">
+  <header class="top label">
+    <span>Year with Claude</span>
+    <span>Unofficial recap. Counted in your browser.</span>
+  </header>
+  <main class="setup-grid">
+    <div class="intro">
+      <h1>Your year with Claude, <em>counted.</em></h1>
+      <p class="lead">See how many things you asked, your longest streak and the hours you work best. It reads the history Claude already keeps on your computer, so there is nothing to install and nothing is uploaded.</p>
+
+      <div class="year-row">
+        <label class="label" for="year">Year to count</label>
+        <select id="year"></select>
+      </div>
+
+      <p class="alert" id="setup-error" role="alert" hidden></p>
+
+      <div class="sources">
+        <section class="src">
+          <h2>Claude Code</h2>
+          <p>For the terminal, the IDE extensions and the Code tab of the desktop app. Choose the <b>projects</b> folder inside <b>.claude</b>. Paste the path for your computer into the folder window to jump there.</p>
+          <div class="paths" id="paths"></div>
+          <div class="row"><button class="btn" id="pick-folder" type="button">Choose the folder</button></div>
+          <p class="fine">Your browser may ask to confirm an “upload” of thousands of files. That is its wording for letting this page read them. They stay on your computer.</p>
+        </section>
+        <section class="src">
+          <h2>Claude.ai chats</h2>
+          <p>In Claude, open <b>Settings</b>, then <b>Privacy</b>, then <b>Export data</b>. Unzip the file you get by email and choose <b>conversations.json</b>.</p>
+          <div class="row"><button class="btn" id="pick-file" type="button">Choose the file</button></div>
+          <p class="fine">Use both and they are counted together.</p>
+        </section>
+      </div>
+
+      <div class="row">
+        <button class="btn quiet" id="see-sample" type="button">See the sample recap</button>
+        <button class="btn quiet" id="open-last" type="button" hidden>Open your last recap</button>
+        <button class="btn quiet" id="forget-last" type="button" hidden>Forget it</button>
+        <span class="fine">You can also drop the folder or file anywhere on this page.</span>
+      </div>
+      <p class="fine" id="privacy"><b>Privacy.</b> Your files are read inside this browser tab and are never sent anywhere. Only totals are worked out, never the text of a prompt. Your last recap is saved in this browser so you can reopen it, and Forget it removes it. No cookies, analytics or trackers. The typefaces load from Google Fonts, which sees a normal font request from your browser.</p>
+      <p class="fine">Made by a Claude user. Not made by or affiliated with Anthropic.</p>
+    </div>
+
+    <aside class="sample">
+      <span class="label">What you get at the end</span>
+      <figure>
+        <img id="sample-img" alt="Sample share card: prompts sent, active days, longest streak, sessions and a calendar of the year." width="1080" height="1350">
+        <figcaption class="stamp">Sample</figcaption>
+      </figure>
+      <p class="fine">A card to post, plus pages on your streaks, hours, tools and words.</p>
+    </aside>
+  </main>
+  <input class="sr" type="file" id="in-folder" webkitdirectory multiple tabindex="-1" aria-hidden="true">
+  <input class="sr" type="file" id="in-file" accept=".json,.jsonl,application/json" multiple tabindex="-1" aria-hidden="true">
+</div>
+
+<div id="scan" hidden>
+  <div class="scan-box" role="status" aria-live="polite">
+    <span class="label" id="scan-title">Counting your year</span>
+    <p class="pct" id="scan-pct">0%</p>
+    <div class="track"><i id="scan-fill"></i></div>
+    <p class="label" id="scan-detail">Starting</p>
+    <p class="fine" style="color:inherit">A big history can take a few minutes. Keep this tab open.</p>
+    <button class="btn" id="scan-cancel" type="button">Cancel</button>
+  </div>
+</div>
+
+<div id="story" hidden>
+  <div class="deck" id="deck" role="region" aria-roledescription="carousel" aria-label="Your recap" tabindex="0"></div>
+  <nav class="bar-nav" aria-label="Recap pages">
+    <div class="side">
+      <button class="btn quiet" id="prev" type="button" aria-label="Previous page">Back</button>
+    </div>
+    <div class="dots" id="dots"></div>
+    <div class="side">
+      <button class="btn quiet hide-s" id="restart" type="button">New recap</button>
+      <button class="btn" id="next" type="button" aria-label="Next page">Next</button>
+    </div>
+  </nav>
+</div>
+
+<script>
+/* Year with Claude: the counting logic.
+   Runs in the browser (window.WrapCore) and in Node (require) so it can be tested on real history.
+   No DOM and no network in this file. Only totals leave it: no prompt text, titles or file paths. */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.WrapCore = api;
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  const BIG_LINE = 256 * 1024;   // longer lines are sampled at both ends, not parsed
+  const EDGE = 4096;             // bytes kept from each end of a long line
+  const GAP_MS = 5 * 60 * 1000;  // two events closer than this count as time spent together
+  const DAY_MS = 86400000;
+
+  /* ---------- Splitting a byte stream into lines ---------- */
+
+  // push() chunks as they arrive. onLine gets the bytes of a normal line;
+  // onBig gets only the first and last EDGE bytes of a very long one.
+  function createLineScanner(onLine, onBig) {
+    let parts = [], len = 0, big = false, head = null, tail = null;
+
+    function append(piece) {
+      if (!piece.length) return;
+      if (big) {
+        len += piece.length;
+        tail = lastBytes(tail, piece);
+        return;
+      }
+      parts.push(piece);
+      len += piece.length;
+      if (len > BIG_LINE) {
+        const all = join(parts, len);
+        head = all.slice(0, EDGE);
+        tail = all.slice(all.length - EDGE);
+        parts = [];
+        big = true;
+      }
+    }
+    function flush() {
+      if (big) onBig(head, tail, len);
+      else if (len > 1) onLine(parts.length === 1 ? parts[0] : join(parts, len));
+      parts = []; len = 0; big = false; head = tail = null;
+    }
+    return {
+      push(chunk) {
+        let from = 0;
+        for (;;) {
+          const nl = chunk.indexOf(10, from);
+          if (nl === -1) { append(chunk.subarray(from)); return; }
+          append(chunk.subarray(from, nl));
+          flush();
+          from = nl + 1;
+        }
+      },
+      end() { flush(); },
+    };
+  }
+  function join(parts, len) {
+    const out = new Uint8Array(len);
+    let at = 0;
+    for (const p of parts) { out.set(p, at); at += p.length; }
+    return out;
+  }
+  function lastBytes(tail, piece) {
+    if (piece.length >= EDGE) return piece.slice(piece.length - EDGE);
+    const keep = Math.min(tail.length, EDGE - piece.length);
+    const out = new Uint8Array(keep + piece.length);
+    out.set(tail.subarray(tail.length - keep), 0);
+    out.set(piece, keep);
+    return out;
+  }
+
+  /* ---------- Small helpers ---------- */
+
+  function countWords(text) {
+    if (!text) return 0;
+    const m = text.match(/\S+/g);
+    return m ? m.length : 0;
+  }
+  // 13 random hex digits of a v4 uuid as a number: enough to spot a repeated line cheaply.
+  function uuidKey(uuid) {
+    if (typeof uuid !== 'string' || uuid.length < 16) return null;
+    const n = parseInt(uuid.slice(0, 8) + uuid.slice(9, 13) + uuid.slice(15, 16), 16);
+    return Number.isNaN(n) ? null : n;
+  }
+  function modelFamily(model) {
+    if (typeof model !== 'string') return null;
+    const m = /fable|mythos|opus|sonnet|haiku/i.exec(model);
+    if (!m) return null;
+    const f = m[0].toLowerCase();
+    return f[0].toUpperCase() + f.slice(1);
+  }
+  function toolLabel(name) {
+    if (typeof name !== 'string' || !name) return null;
+    if (name.startsWith('mcp__')) {
+      const parts = name.split('__');
+      return parts[parts.length - 1] || name;
+    }
+    return name;
+  }
+  function folderLabel(cwd) {
+    if (typeof cwd !== 'string' || !cwd) return null;
+    const p = cwd.replace(/\\/g, '/').replace(/\/+$/, '');
+    if (/\/(temp|tmp|appdata)(\/|$)/i.test(p)) return null;
+    if (/^(?:[a-z]:|\/[a-z])?\/(?:users|home)\/[^/]+$/i.test(p)) return 'Home folder';
+    const last = p.slice(p.lastIndexOf('/') + 1);
+    if (!last || /^scratch-/i.test(last)) return null;
+    return last.length > 28 ? last.slice(0, 27) + '…' : last;
+  }
+  // Runs started by other programs through the SDK (memory observers, scripts) are not the person asking.
+  function automated(entrypoint, cwd) {
+    if (typeof entrypoint === 'string' && entrypoint.startsWith('sdk-')) return true;
+    return typeof cwd === 'string' && cwd.indexOf('observer-sessions') !== -1;
+  }
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+
+  // Text typed by a person, or null when the "user" line was written by the app
+  // (tool output, notifications, interruptions). Slash commands count, with no words.
+  function promptText(content) {
+    let text = '';
+    if (typeof content === 'string') text = content;
+    else if (Array.isArray(content)) {
+      for (const block of content) {
+        if (!block || typeof block !== 'object') continue;
+        if (block.type === 'tool_result') return null;
+        if (block.type === 'text' && typeof block.text === 'string') text += (text ? '\n' : '') + block.text;
+        else if (block.type === 'image' || block.type === 'document') text += '';
+      }
+      if (!content.length) return null;
+    } else return null;
+    const t = text.trimStart();
+    if (t.startsWith('<command-name>') || t.startsWith('<command-message>')) return '';
+    if (/^<[a-z][a-z0-9-]*[\s>]/.test(t)) return null;
+    if (t.startsWith('[Request interrupted') || t.startsWith('Caveat: The messages below')) return null;
+    return text;
+  }
+
+  /* ---------- Totals for one year ---------- */
+
+  function createAggregator(year) {
+    const start = new Date(year, 0, 1).getTime();
+    const end = new Date(year + 1, 0, 1).getTime();
+    const daysInYear = Math.round((end - start) / DAY_MS);
+    const seen = new Set();
+    const days = new Array(daysInYear).fill(0);
+    const hours = new Array(24).fill(0);
+    const weekdays = new Array(7).fill(0);
+    const months = new Array(12).fill(0);
+    const sessions = new Map();
+    const tools = new Map();
+    const models = new Map();
+    const messageTokens = new Map();
+    const folders = new Map();
+    let prompts = 0, toolCalls = 0, wordsTyped = 0, wordsWritten = 0;
+    let codeSeen = false, chatSeen = false;
+
+    function when(ts) {
+      const ms = typeof ts === 'number' ? ts : Date.parse(ts);
+      if (!(ms >= start && ms < end)) return null;
+      return ms;
+    }
+    function isNew(uuid) {
+      const k = uuidKey(uuid);
+      if (k === null) return true;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    }
+    function touch(sessionId, ms) {
+      if (!sessionId) return null;
+      let s = sessions.get(sessionId);
+      if (!s) { s = { prompts: 0, first: ms, last: ms, active: 0 }; sessions.set(sessionId, s); }
+      if (ms > s.last) {
+        if (ms - s.last < GAP_MS) s.active += ms - s.last;
+        s.last = ms;
+      } else if (ms < s.first) s.first = ms;
+      return s;
+    }
+    function bump(map, key, by) { map.set(key, (map.get(key) || 0) + (by || 1)); }
+
+    function addPrompt(p) {
+      const ms = when(p.ts);
+      if (ms === null || !isNew(p.uuid)) return;
+      const d = new Date(ms);
+      prompts++;
+      days[Math.round((new Date(year, d.getMonth(), d.getDate()).getTime() - start) / DAY_MS)]++;
+      hours[d.getHours()]++;
+      weekdays[d.getDay()]++;
+      months[d.getMonth()]++;
+      wordsTyped += p.words || 0;
+      const s = touch(p.sessionId, ms);
+      if (s) s.prompts++;
+      const folder = folderLabel(p.cwd);
+      if (folder) bump(folders, folder);
+      if (p.chat) chatSeen = true; else codeSeen = true;
+    }
+
+    function addAssistant(a) {
+      const ms = when(a.ts);
+      if (ms === null || !isNew(a.uuid)) return;
+      if (!a.sidechain) touch(a.sessionId, ms);
+      wordsWritten += a.words || 0;
+      if (a.tools) for (const name of a.tools) {
+        const label = toolLabel(name);
+        if (label) { bump(tools, label); toolCalls++; }
+      }
+      if (a.msgId) {
+        const had = messageTokens.get(a.msgId);
+        if (had === undefined) {
+          const fam = modelFamily(a.model);
+          if (fam) bump(models, fam);
+        }
+        const out = a.outTokens > 0 ? a.outTokens : 0;
+        if (had === undefined || out > had) messageTokens.set(a.msgId, out);
+      }
+    }
+
+    // One parsed line of a Claude Code session file.
+    function addCodeRecord(o) {
+      if (!o || typeof o !== 'object' || !o.message) return;
+      if (automated(o.entrypoint, o.cwd)) return;
+      if (o.type === 'user') {
+        if (o.isMeta || o.isSidechain || o.isCompactSummary) return;
+        const text = promptText(o.message.content);
+        if (text === null) return;
+        addPrompt({ ts: o.timestamp, uuid: o.uuid, sessionId: o.sessionId, cwd: o.cwd, words: countWords(text) });
+      } else if (o.type === 'assistant') {
+        const m = o.message;
+        let words = 0;
+        const names = [];
+        if (Array.isArray(m.content)) for (const block of m.content) {
+          if (!block) continue;
+          if (block.type === 'text') words += countWords(block.text);
+          else if (block.type === 'tool_use') names.push(block.name);
+        }
+        addAssistant({
+          ts: o.timestamp, uuid: o.uuid, sessionId: o.sessionId, sidechain: !!o.isSidechain,
+          msgId: m.id, model: m.model, outTokens: m.usage && m.usage.output_tokens, words, tools: names,
+        });
+      }
+    }
+
+    // A very long line, known only by its first and last few KB.
+    function addCodeEdges(head, tail) {
+      const last = (re, s) => { let m, v = null; while ((m = re.exec(s))) v = m[1]; return v; };
+      const ts = last(/"timestamp":"([^"]+)"/g, tail) || last(/"timestamp":"([^"]+)"/g, head);
+      if (!ts) return;
+      const both = head + '\n' + tail;
+      if (both.indexOf('"entrypoint":"sdk-') !== -1 || both.indexOf('observer-sessions') !== -1) return;
+      const sessionId = (/"sessionId":"([^"]+)"/.exec(both) || [])[1];
+      const sidechain = /"isSidechain":true/.test(head);
+      if (/"role":"assistant"/.test(head)) {
+        const names = [];
+        const re = /"type":"tool_use","id":"[^"]*","name":"([^"]+)"/g;
+        let m;
+        while ((m = re.exec(head))) names.push(m[1]);
+        const out = last(/"output_tokens":(\d+)/g, tail);
+        addAssistant({
+          ts, uuid: last(/"uuid":"([0-9a-f-]{36})"/g, tail), sessionId, sidechain,
+          msgId: (/"id":"(msg_[^"]+)"/.exec(head) || [])[1], model: (/"model":"([^"]+)"/.exec(head) || [])[1],
+          outTokens: out ? +out : 0, words: 0, tools: names,
+        });
+      } else if (/"type":"user","message"/.test(head) || /"role":"user"/.test(head)) {
+        if (sidechain || /"isMeta":true/.test(head) || /"tool_result"|"tool_use_id"/.test(head)) return;
+        let cwd = (/"cwd":"((?:[^"\\]|\\.)*)"/.exec(both) || [])[1];
+        try { cwd = cwd ? JSON.parse('"' + cwd + '"') : undefined; } catch (e) { cwd = undefined; }
+        addPrompt({ ts, uuid: last(/"uuid":"([0-9a-f-]{36})"/g, tail), sessionId, cwd, words: 0 });
+      }
+    }
+
+    // conversations.json from a Claude.ai data export.
+    function addChatExport(conversations) {
+      if (!Array.isArray(conversations)) return 0;
+      let count = 0;
+      for (const c of conversations) {
+        if (!c || !Array.isArray(c.chat_messages)) continue;
+        count++;
+        const sessionId = 'chat:' + (c.uuid || count);
+        for (const m of c.chat_messages) {
+          if (!m) continue;
+          let text = typeof m.text === 'string' ? m.text : '';
+          const names = [];
+          if (Array.isArray(m.content)) {
+            let joined = '';
+            for (const block of m.content) {
+              if (!block) continue;
+              if (block.type === 'text' && typeof block.text === 'string') joined += block.text + '\n';
+              else if (block.type === 'tool_use' && block.name) names.push(block.name);
+            }
+            if (!text) text = joined;
+          }
+          if (m.sender === 'human') {
+            addPrompt({ ts: m.created_at, uuid: m.uuid, sessionId, words: countWords(text), chat: true });
+          } else if (m.sender === 'assistant') {
+            addAssistant({ ts: m.created_at, uuid: m.uuid, sessionId, words: countWords(text), tools: names });
+          }
+        }
+      }
+      return count;
+    }
+
+    function dateOf(index) {
+      const d = new Date(year, 0, 1 + index);
+      return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    }
+    function top(map, n) {
+      return [...map.entries()].sort((a, b) => b[1] - a[1]).slice(0, n).map(([name, count]) => ({ name, count }));
+    }
+
+    function finish() {
+      let activeDays = 0, busiest = -1, first = -1;
+      let run = 0, runStart = 0, best = { len: 0, from: 0, to: 0 };
+      for (let i = 0; i < daysInYear; i++) {
+        if (days[i] > 0) {
+          activeDays++;
+          if (first === -1) first = i;
+          if (busiest === -1 || days[i] > days[busiest]) busiest = i;
+          if (run === 0) runStart = i;
+          run++;
+          if (run > best.len) best = { len: run, from: runStart, to: i };
+        } else run = 0;
+      }
+
+      let sessionCount = 0, activeMs = 0, marathon = null;
+      for (const s of sessions.values()) {
+        if (s.prompts === 0) continue;
+        sessionCount++;
+        activeMs += s.active;
+        if (!marathon || s.prompts > marathon.prompts) marathon = s;
+      }
+
+      let peakHour = 0;
+      for (let h = 1; h < 24; h++) if (hours[h] > hours[peakHour]) peakHour = h;
+      const windows = [
+        { key: 'early', from: 5, to: 9 }, { key: 'morning', from: 9, to: 12 }, { key: 'midday', from: 12, to: 14 },
+        { key: 'afternoon', from: 14, to: 18 }, { key: 'evening', from: 18, to: 22 }, { key: 'night', from: 22, to: 29 },
+      ];
+      let persona = 'afternoon', bestRate = -1;
+      for (const w of windows) {
+        let sum = 0;
+        for (let h = w.from; h < w.to; h++) sum += hours[h % 24];
+        const rate = sum / (w.to - w.from);
+        if (rate > bestRate) { bestRate = rate; persona = w.key; }
+      }
+
+      let outputTokens = 0;
+      for (const v of messageTokens.values()) outputTokens += v;
+      const modelTotal = [...models.values()].reduce((a, b) => a + b, 0);
+
+      return {
+        v: 1,
+        year,
+        sources: { code: codeSeen, chat: chatSeen },
+        prompts,
+        sessions: sessionCount,
+        activeDays,
+        daysInYear,
+        streak: best.len ? { len: best.len, from: dateOf(best.from), to: dateOf(best.to) } : null,
+        busiest: busiest >= 0 ? { date: dateOf(busiest), prompts: days[busiest] } : null,
+        first: first >= 0 ? dateOf(first) : null,
+        days, hours, weekdays, months,
+        peakHour,
+        persona,
+        weekendShare: prompts ? (weekdays[0] + weekdays[6]) / prompts : 0,
+        toolCalls,
+        tools: top(tools, 6),
+        models: top(models, 4).map(m => ({ name: m.name, share: modelTotal ? m.count / modelTotal : 0 })),
+        outputTokens,
+        wordsTyped,
+        wordsWritten,
+        activeHours: activeMs / 3600000,
+        marathon: marathon ? {
+          prompts: marathon.prompts,
+          hours: marathon.active / 3600000,
+          date: dateOf(Math.round((new Date(year, new Date(marathon.first).getMonth(), new Date(marathon.first).getDate()).getTime() - start) / DAY_MS)),
+        } : null,
+        folders: top(folders, 5),
+      };
+    }
+
+    return { addCodeRecord, addCodeEdges, addChatExport, finish, year, start, end };
+  }
+
+  /* ---------- Feeding session-file bytes into an aggregator ---------- */
+
+  function createCodeIngest(agg) {
+    const decoder = new TextDecoder();
+    // Timestamps are UTC; the local year can begin or end a day either side.
+    const near = new RegExp('"timestamp":"(?:' + (agg.year - 1) + '-12-31|' + agg.year + '-|' + (agg.year + 1) + '-01-01)');
+    const scanner = createLineScanner(
+      function line(bytes) {
+        const text = decoder.decode(bytes);
+        const assistant = text.indexOf('"type":"assistant"') !== -1;
+        if (!assistant && text.indexOf('"type":"user"') === -1) return;
+        if (!assistant && text.indexOf('"tool_use_id"') !== -1) return;   // tool output, not a prompt
+        if (text.indexOf('"entrypoint":"sdk-') !== -1) return;              // an automated run
+        if (!near.test(text)) return;
+        let record;
+        try { record = JSON.parse(text); } catch (e) { return; }
+        agg.addCodeRecord(record);
+      },
+      function big(head, tail) {
+        agg.addCodeEdges(decoder.decode(head), decoder.decode(tail));
+      }
+    );
+    return scanner;
+  }
+
+  return { createAggregator, createCodeIngest, createLineScanner, BIG_LINE, EDGE };
+});
+
+</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const KEY = 'year-with-claude.last';
+const state = { stats: null, sample: false, format: 'post', year: null, cancel: false, cardBlob: null, cardUrl: null };
+let downloads = null;
+
+/* ---------- Small helpers ---------- */
+function el(tag, props, ...kids) {
+  const n = document.createElement(tag);
+  if (props) for (const k in props) {
+    const v = props[k];
+    if (v == null || v === false) continue;
+    if (k === 'class') n.className = v;
+    else if (k === 'text') n.textContent = v;
+    else if (k === 'style') n.style.cssText = v;
+    else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of kids.flat()) {
+    if (kid == null || kid === false) continue;
+    n.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  return n;
+}
+const num = n => Math.round(n).toLocaleString('en-US');
+const compact = n => new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
+const plural = (n, word) => n === 1 ? word : word + 's';
+function hourLabel(h) { return h === 0 ? '12 am' : h < 12 ? h + ' am' : h === 12 ? '12 pm' : (h - 12) + ' pm'; }
+function longDate(iso) {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+}
+const yieldNow = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => r(); c.port2.postMessage(0); });
+const PERSONAS = {
+  early:     ['Early bird', 'Most of your prompts land between 5 and 9 in the morning.'],
+  morning:   ['Morning mover', 'Most of your prompts land between 9 and noon.'],
+  midday:    ['Lunch-hour builder', 'Most of your prompts land between noon and 2.'],
+  afternoon: ['Afternoon regular', 'Most of your prompts land between 2 and 6 in the afternoon.'],
+  evening:   ['After-hours tinkerer', 'Most of your prompts land between 6 and 10 at night.'],
+  night:     ['Night owl', 'Most of your prompts land after 10 at night.'],
+};
+function level(v, max) {
+  if (!v) return 0;
+  const r = Math.sqrt(v / max);
+  return r >= .999 ? 4 : r > .66 ? 3 : r > .4 ? 2 : 1;
+}
+
+/* ---------- Views ---------- */
+function setView(name) {
+  for (const id of ['setup', 'scan', 'story']) $(id).hidden = id !== name;
+  if (name === 'story') $('deck').focus({ preventScroll: true });
+}
+function fail(message) {
+  setView('setup');
+  const box = $('setup-error');
+  box.textContent = message;
+  box.hidden = false;
+  box.scrollIntoView({ block: 'center' });
+}
+
+/* ---------- Reading the chosen files ---------- */
+async function filesFromDrop(dt) {
+  const entries = [...dt.items].map(it => it.webkitGetAsEntry ? it.webkitGetAsEntry() : null).filter(Boolean);
+  if (!entries.length) return [...dt.files];
+  const out = [];
+  async function walk(entry) {
+    if (entry.isFile) {
+      if (/\.jsonl?$/i.test(entry.name)) out.push(await new Promise((res, rej) => entry.file(res, rej)));
+    } else if (entry.isDirectory) {
+      const reader = entry.createReader();
+      for (;;) {
+        const batch = await new Promise((res, rej) => reader.readEntries(res, rej));
+        if (!batch.length) break;
+        for (const e of batch) await walk(e);
+      }
+    }
+  }
+  for (const e of entries) await walk(e);
+  return out;
+}
+
+async function run(files) {
+  const year = +$('year').value;
+  const sessions = files.filter(f => /\.jsonl$/i.test(f.name));
+  const exports = files.filter(f => /\.json$/i.test(f.name) && /conversation/i.test(f.name));
+  if (!sessions.length && !exports.length) {
+    return fail('No Claude history was found in what you chose. Pick the projects folder inside .claude, or the conversations.json from a Claude.ai export.');
+  }
+  $('setup-error').hidden = true;
+  state.cancel = false;
+  setView('scan');
+
+  const agg = WrapCore.createAggregator(year);
+  const cutoff = new Date(year, 0, 1).getTime() - 86400000;
+  const todo = sessions.filter(f => !(f.lastModified && f.lastModified < cutoff));
+  const total = todo.reduce((a, f) => a + f.size, 0) + exports.reduce((a, f) => a + f.size, 0) || 1;
+  const count = todo.length + exports.length;
+  let done = 0, at = 0, lastPaint = 0, skipped = 0;
+  const gb = b => b > 1e9 ? (b / 1e9).toFixed(1) + ' GB' : Math.max(1, Math.round(b / 1e6)) + ' MB';
+  function paint(force) {
+    const now = performance.now();
+    if (!force && now - lastPaint < 120) return false;
+    lastPaint = now;
+    const pct = Math.min(100, Math.floor(done / total * 100));
+    $('scan-pct').textContent = pct + '%';
+    $('scan-fill').style.width = pct + '%';
+    $('scan-detail').textContent = 'File ' + num(at) + ' of ' + num(count) + ' · ' + gb(done) + ' of ' + gb(total);
+    return true;
+  }
+  paint(true);
+
+  for (const f of todo) {
+    if (state.cancel) break;
+    at++;
+    const ingest = WrapCore.createCodeIngest(agg);
+    const before = done;
+    try {
+      const reader = f.stream().getReader();
+      for (;;) {
+        const { done: end, value } = await reader.read();
+        if (end) break;
+        ingest.push(value);
+        done += value.length;
+        if (paint()) await yieldNow();
+        if (state.cancel) { reader.cancel(); break; }
+      }
+      ingest.end();
+    } catch (e) { skipped++; done = before + f.size; }
+  }
+  for (const f of exports) {
+    if (state.cancel) break;
+    at++;
+    paint(true);
+    await yieldNow();
+    try {
+      if (f.size > 5e8) throw new Error('too big');
+      const data = JSON.parse(await f.text());
+      if (!agg.addChatExport(data)) skipped++;
+    } catch (e) { skipped++; }
+    done += f.size;
+  }
+  if (state.cancel) return setView('setup');
+  paint(true);
+
+  const stats = agg.finish();
+  if (!stats.prompts) {
+    return fail(skipped && skipped === count
+      ? 'Those files could not be read. If conversations.json is larger than about 500 MB, this page cannot open it.'
+      : 'Nothing from ' + year + ' was found in those files. Try another year, or check that you chose the projects folder inside .claude.');
+  }
+  try { localStorage.setItem(KEY, JSON.stringify(stats)); } catch (e) {}
+  show(stats, false);
+}
+
+/* ---------- The recap pages ---------- */
+function page(ground, name, kids) {
+  return el('article', { class: 'page', 'data-ground': ground, 'aria-label': name }, el('div', { class: 'sheet' }, kids));
+}
+function numeral(text, word) {
+  return el('p', { class: 'numeral' + (word ? ' word' : ''), style: '--len:' + Math.max(word ? 7 : 3, text.length), text });
+}
+function heatmap(s) {
+  const max = Math.max(1, ...s.days);
+  const grid = el('div', { class: 'heat', role: 'img', 'aria-label': 'Each day of ' + s.year + ', darker for busier days' });
+  for (let i = new Date(s.year, 0, 1).getDay(); i > 0; i--) grid.append(el('i', { class: 'x' }));
+  for (const v of s.days) grid.append(el('i', { class: 'l' + level(v, max) }));
+  return el('div', { class: 'heatwrap' }, grid,
+    el('div', { class: 'months', 'aria-hidden': 'true' }, 'JFMAMJJASOND'.split('').map(m => el('span', { text: m }))));
+}
+function bars(values, labelFor, describe) {
+  const max = Math.max(1, ...values);
+  const peak = values.indexOf(max);
+  return el('div', { class: 'bars', role: 'img', 'aria-label': describe }, values.map((v, i) =>
+    el('div', { class: 'bar' + (i === peak ? ' peak' : '') },
+      el('span', { class: 'fill', style: 'height:' + (v / max * 100).toFixed(1) + '%' }),
+      labelFor(i) != null && el('span', { class: 'lab', text: labelFor(i) }))));
+}
+function ranks(list) {
+  const max = Math.max(1, ...list.map(r => r.count));
+  return el('div', { class: 'ranks' }, list.map(r => el('div', { class: 'rank' },
+    el('span', { class: 'name', text: r.name, title: r.name }),
+    el('span', { class: 'meter' }, el('i', { style: 'width:' + (r.count / max * 100).toFixed(1) + '%' })),
+    el('span', { class: 'n', text: num(r.count) }))));
+}
+
+function buildPages(s) {
+  const pages = [];
+  const persona = PERSONAS[s.persona] || PERSONAS.afternoon;
+
+  pages.push(page('cobalt', 'Prompts', [
+    el('p', { class: 'eyebrow', text: s.year + ' with Claude' + (state.sample ? ' · sample numbers' : '') }),
+    el('p', { class: 'lede', text: 'You asked Claude' }),
+    numeral(num(s.prompts)),
+    el('p', { class: 'lede' }, 'things, across ', el('b', { text: num(s.sessions) }), ' ' + plural(s.sessions, 'session') + '.'),
+    s.first && el('p', { class: 'note', text: 'The first one was on ' + longDate(s.first) + '.' }),
+  ]));
+
+  pages.push(page('paper', 'Days and streak', [
+    el('p', { class: 'eyebrow', text: 'Days' }),
+    el('div', { class: 'pair' },
+      el('div', null, el('p', { class: 'mid', text: num(s.activeDays) }),
+        el('p', { class: 'lede', text: plural(s.activeDays, 'day') + ' you showed up' })),
+      s.streak && el('div', null, el('p', { class: 'mid', text: num(s.streak.len) }),
+        el('p', { class: 'lede', text: 'days in a row' }))),
+    heatmap(s),
+    s.streak && el('p', { class: 'note', text: s.streak.len > 1
+      ? 'Your longest run went from ' + longDate(s.streak.from) + ' to ' + longDate(s.streak.to) + '. The brightest square is your busiest day.'
+      : 'The brightest square is your busiest day.' }),
+  ]));
+
+  pages.push(page('butter', 'Hours', [
+    el('p', { class: 'eyebrow', text: 'Your hours' }),
+    numeral(persona[0], true),
+    bars(s.hours, h => h % 6 === 0 ? hourLabel(h) : null, 'Prompts by hour of the day, peaking at ' + hourLabel(s.peakHour)),
+    el('p', { class: 'note' }, persona[1] + ' Your single busiest hour starts at ', el('b', { text: hourLabel(s.peakHour) }),
+      '. ' + Math.round(s.weekendShare * 100) + '% of your prompts were sent on a weekend.'),
+  ]));
+
+  if (s.busiest) {
+    const names = 'JFMAMJJASOND'.split('');
+    const top = s.months.indexOf(Math.max(...s.months));
+    pages.push(page('tomato', 'Busiest day', [
+      el('p', { class: 'eyebrow', text: 'Busiest day' }),
+      numeral(longDate(s.busiest.date), true),
+      el('p', { class: 'lede' }, el('b', { text: num(s.busiest.prompts) }), ' ' + plural(s.busiest.prompts, 'prompt') + ' in one day.'),
+      bars(s.months, i => names[i], 'Prompts by month'),
+      el('p', { class: 'note', text: 'Your busiest month was ' + new Date(s.year, top, 1).toLocaleDateString('en-GB', { month: 'long' }) + ', with ' + num(s.months[top]) + ' prompts.' }),
+    ]));
+  }
+
+  if (s.toolCalls > 0 && s.tools.length) {
+    pages.push(page('ink', 'Tools', [
+      el('p', { class: 'eyebrow', text: 'Tools' }),
+      el('p', { class: 'lede', text: 'Claude picked up a tool' }),
+      numeral(num(s.toolCalls)),
+      el('p', { class: 'lede', text: 'times for you. These came out most.' }),
+      ranks(s.tools),
+    ]));
+  }
+
+  if (s.wordsTyped > 0 || s.wordsWritten > 0) {
+    const novels = s.wordsWritten / 80000;
+    const size = novels >= 1
+      ? 'about ' + (novels < 10 ? novels.toFixed(1).replace(/\.0$/, '') : num(novels)) + ' ' + plural(Math.round(novels * 10) / 10, 'novel')
+      : 'about ' + num(Math.max(1, s.wordsWritten / 300)) + ' pages';
+    pages.push(page('paper', 'Words', [
+      el('p', { class: 'eyebrow', text: 'Words' }),
+      el('div', { class: 'pair' },
+        el('div', null, el('p', { class: 'mid', text: compact(s.wordsTyped) }), el('p', { class: 'lede', text: 'words you typed' })),
+        el('div', null, el('p', { class: 'mid', text: compact(s.wordsWritten) }), el('p', { class: 'lede', text: 'words Claude wrote back' }))),
+      el('p', { class: 'note', text: 'Claude’s side comes to ' + size + '.' + (s.outputTokens ? ' Counting code and tool calls too, that was ' + compact(s.outputTokens) + ' output tokens.' : '') }),
+      s.models.length > 0 && el('div', { class: 'chips', 'aria-label': 'Share of replies by model' },
+        s.models.map(m => el('span', { class: 'chip', text: m.name + ' ' + Math.max(1, Math.round(m.share * 100)) + '%' }))),
+    ]));
+  }
+
+  if (s.marathon) {
+    pages.push(page('cobalt', 'Longest session', [
+      el('p', { class: 'eyebrow', text: 'Longest session' }),
+      el('div', { class: 'pair' },
+        el('div', null, el('p', { class: 'mid', text: num(s.marathon.prompts) }),
+          el('p', { class: 'lede', text: plural(s.marathon.prompts, 'prompt') + ' in one session' })),
+        el('div', null, el('p', { class: 'mid', text: num(s.activeHours) }),
+          el('p', { class: 'lede', text: plural(Math.round(s.activeHours), 'hour') + ' of back and forth' }))),
+      el('p', { class: 'note', text: 'That session started on ' + longDate(s.marathon.date) + '. The hours add up every gap of under five minutes between you and Claude, so they are an estimate.' }),
+      s.folders.length > 0 && el('p', { class: 'eyebrow', text: 'Where you worked' }),
+      s.folders.length > 0 && ranks(s.folders),
+      s.folders.length > 0 && el('p', { class: 'note', text: 'Folder names show only here. They are not on your card.' }),
+    ]));
+  }
+
+  pages.push(page('paper', 'Your card', [
+    el('p', { class: 'eyebrow', text: 'Your card' }),
+    el('div', { class: 'card-grid' },
+      el('img', { id: 'card-img', alt: 'Your share card with prompts sent, active days, longest streak, sessions and a calendar of the year.' }),
+      el('div', { class: 'card-side' },
+        el('p', { class: 'lede', text: 'Post it. It only has totals.' }),
+        el('div', { class: 'row', role: 'group', 'aria-label': 'Card size' },
+          el('button', { class: 'btn quiet', id: 'fmt-post', type: 'button', 'aria-pressed': 'true', onclick: () => setFormat('post') }, 'Post 4:5'),
+          el('button', { class: 'btn quiet', id: 'fmt-story', type: 'button', 'aria-pressed': 'false', onclick: () => setFormat('story') }, 'Story 9:16')),
+        el('div', { class: 'row' },
+          el('button', { class: 'btn', id: 'save-card', type: 'button', hidden: true, onclick: saveCard }, 'Save image'),
+          el('button', { class: 'btn quiet', id: 'copy-stats', type: 'button', onclick: copyStats }, 'Copy as text')),
+        el('p', { class: 'note', id: 'card-hint', text: 'To save it, right-click the card and choose Save image. On a phone, press and hold it.' }),
+        el('p', { class: 'note', id: 'card-status', role: 'status' }))),
+  ]));
+  return pages;
+}
+
+function show(stats, sample) {
+  state.stats = stats;
+  state.sample = !!sample;
+  const deck = $('deck'), dots = $('dots');
+  const pages = buildPages(stats);
+  deck.replaceChildren(...pages);
+  dots.replaceChildren(...pages.map((p, i) => el('button', {
+    type: 'button', 'aria-label': 'Page ' + (i + 1) + ': ' + p.getAttribute('aria-label'), onclick: () => go(i),
+  })));
+  setView('story');
+  deck.scrollLeft = 0;
+  mark();
+  updateSaveUi();
+  drawCurrentCard();
+}
+function current() { const d = $('deck'); return Math.round(d.scrollLeft / Math.max(1, d.clientWidth)); }
+function go(i) {
+  const d = $('deck');
+  const n = Math.max(0, Math.min(d.children.length - 1, i));
+  d.scrollTo({ left: n * d.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+function mark() {
+  const i = current(), d = $('deck');
+  [...d.children].forEach((p, n) => p.classList.toggle('is-current', n === i));
+  [...$('dots').children].forEach((b, n) => b.setAttribute('aria-current', n === i ? 'true' : 'false'));
+  $('prev').disabled = i === 0;
+  $('next').hidden = i === d.children.length - 1;
+}
+
+/* ---------- The share card (drawn on a canvas, shown as an image) ---------- */
+let fontsPromise;
+function fontsReady() {
+  return fontsPromise || (fontsPromise = Promise.race([
+    Promise.all([
+      document.fonts.load('900 200px "Sofia Sans Extra Condensed"'),
+      document.fonts.load('600 20px "Martian Mono"'),
+      document.fonts.load('400 20px "Martian Mono"'),
+    ]),
+    new Promise(r => setTimeout(r, 2500)),
+  ]).catch(() => {}));
+}
+async function renderCard(s, format) {
+  await fontsReady();
+  const W = 1080, H = format === 'story' ? 1920 : 1350, P = 72;
+  const C = { ink: '#15133B', paper: '#F2EDE1', cobalt: '#2B3FE6', tomato: '#FF4B33', butter: '#FFD03B' };
+  const D = '"Sofia Sans Extra Condensed","Barlow Condensed","Arial Narrow",Impact,sans-serif';
+  const M = '"Martian Mono",ui-monospace,Consolas,monospace';
+  const canvas = document.createElement('canvas');
+  canvas.width = W; canvas.height = H;
+  const x = canvas.getContext('2d');
+  const spacing = v => { try { x.letterSpacing = v; } catch (e) {} };
+  const fit = (text, weight, size, width) => {
+    x.font = weight + ' ' + size + 'px ' + D;
+    const w = x.measureText(text).width;
+    if (w > width) { size = Math.floor(size * width / w); x.font = weight + ' ' + size + 'px ' + D; }
+    return size;
+  };
+
+  x.fillStyle = C.cobalt; x.fillRect(0, 0, W, H);
+  x.fillStyle = 'rgba(242,237,225,.07)';
+  for (let yy = 10, r = 0; yy < H; yy += 16, r++) for (let xx = 10 + (r % 2) * 8; xx < W; xx += 16) {
+    x.beginPath(); x.arc(xx, yy, 1.7, 0, 6.3); x.fill();
+  }
+
+  // header
+  x.textBaseline = 'alphabetic'; x.textAlign = 'left';
+  x.fillStyle = C.paper; x.font = '600 24px ' + M; spacing('3px');
+  x.fillText('MY YEAR WITH CLAUDE', P, P + 30);
+  spacing('0px');
+  x.save(); x.translate(W - P - 92, P + 22); x.rotate(-.07);
+  x.strokeStyle = C.butter; x.lineWidth = 5; x.strokeRect(-92, -40, 184, 80);
+  x.fillStyle = C.butter; x.font = '900 70px ' + D; x.textAlign = 'center'; x.fillText(String(s.year), 0, 25);
+  x.restore();
+
+  const bandH = format === 'story' ? 340 : 280;
+  const top = P + 100, bottom = H - bandH;
+  const prompts = num(s.prompts);
+  const size = fit(prompts, 900, format === 'story' ? 600 : 470, W - 2 * P - 12);
+  const capH = size * .7;
+  const cols = Math.ceil((new Date(s.year, 0, 1).getDay() + s.days.length) / 7);
+  const gap = 3, cell = Math.floor((W - 2 * P - (cols - 1) * gap) / cols);
+  const heatH = 7 * cell + 6 * gap + 30;
+  const used = 40 + capH + 150 + heatH;
+  const space = Math.max(18, (bottom - top - used) / 4);
+  let y = top + space * .7;
+
+  // the big number
+  x.textAlign = 'left'; x.fillStyle = C.paper; x.font = '600 24px ' + M; spacing('3px');
+  x.fillText('PROMPTS SENT', P, y + 24); spacing('0px');
+  y += 40 + capH + 10;
+  x.font = '900 ' + size + 'px ' + D;
+  x.fillStyle = C.butter; x.fillText(prompts, P + size * .03, y + size * .03);
+  x.fillStyle = C.paper; x.fillText(prompts, P, y);
+  y += space;
+
+  // three figures
+  const trio = [[num(s.activeDays), 'ACTIVE DAYS'], [num(s.streak ? s.streak.len : 0), 'DAY STREAK'], [num(s.sessions), 'SESSIONS']];
+  const colW = (W - 2 * P) / 3;
+  trio.forEach(([value, label], i) => {
+    const left = P + i * colW;
+    x.fillStyle = C.paper; fit(value, 900, 128, colW - 24); x.fillText(value, left, y + 100);
+    x.font = '600 19px ' + M; spacing('2px'); x.fillText(label, left, y + 138); spacing('0px');
+  });
+  y += 150 + space;
+
+  // the year, one square a day
+  const max = Math.max(1, ...s.days);
+  const shades = ['rgba(242,237,225,.13)', 'rgba(242,237,225,.4)', 'rgba(242,237,225,.68)', C.paper, C.butter];
+  const offset = new Date(s.year, 0, 1).getDay();
+  s.days.forEach((v, i) => {
+    const n = i + offset;
+    x.fillStyle = shades[level(v, max)];
+    x.fillRect(P + Math.floor(n / 7) * (cell + gap), y + (n % 7) * (cell + gap), cell, cell);
+  });
+  x.fillStyle = 'rgba(242,237,225,.8)'; x.font = '400 16px ' + M;
+  'JFMAMJJASOND'.split('').forEach((m, i) => x.fillText(m, P + i * (W - 2 * P) / 12, y + 7 * (cell + gap) + 22));
+
+  // bottom band
+  const persona = (PERSONAS[s.persona] || PERSONAS.afternoon)[0].toUpperCase();
+  x.fillStyle = C.tomato; x.fillRect(0, bottom, W, bandH);
+  x.fillStyle = C.ink;
+  const ps = fit(persona, 900, 132, W - 2 * P);
+  const by = bottom + (format === 'story' ? 70 : 44);
+  x.fillText(persona, P, by + ps * .74);
+  x.font = '600 22px ' + M; spacing('2px');
+  const facts = ['BUSIEST HOUR ' + hourLabel(s.peakHour).toUpperCase()];
+  if (s.toolCalls) facts.push(compact(s.toolCalls).toUpperCase() + ' TOOL CALLS');
+  else if (s.wordsWritten) facts.push(compact(s.wordsWritten).toUpperCase() + ' WORDS BACK');
+  x.fillText(facts.join('  ·  '), P, by + ps * .74 + 50);
+  x.font = '400 15px ' + M; spacing('1px');
+  x.fillText((state.sample ? 'SAMPLE NUMBERS  ·  ' : '') + 'UNOFFICIAL RECAP  ·  COUNTED ON MY OWN DEVICE', P, H - 40);
+  spacing('0px');
+  return canvas;
+}
+async function drawCurrentCard() {
+  const s = state.stats, format = state.format;
+  const canvas = await renderCard(s, format);
+  const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+  if (state.stats !== s || state.format !== format || !blob) return;
+  if (state.cardUrl) URL.revokeObjectURL(state.cardUrl);
+  state.cardBlob = blob;
+  state.cardUrl = URL.createObjectURL(blob);
+  const img = $('card-img');
+  if (img) { img.src = state.cardUrl; img.width = canvas.width; img.height = canvas.height; }
+}
+function setFormat(format) {
+  state.format = format;
+  $('fmt-post').setAttribute('aria-pressed', String(format === 'post'));
+  $('fmt-story').setAttribute('aria-pressed', String(format === 'story'));
+  drawCurrentCard();
+}
+function updateSaveUi() {
+  const save = $('save-card');
+  if (!save) return;
+  const local = !window.claude;      // opened as a plain file or site, outside Claude
+  save.hidden = !(downloads || local);
+  $('card-hint').hidden = !save.hidden;
+}
+function saveCard() {
+  const status = $('card-status');
+  if (!state.cardBlob) return;
+  const filename = 'year-with-claude-' + state.stats.year + (state.format === 'story' ? '-story' : '') + '.png';
+  if (downloads) {
+    downloads.save({ filename, data: state.cardBlob }).then(
+      () => { status.textContent = 'Saved.'; },
+      e => {
+        status.textContent = e && e.code === 'declined' ? 'Save cancelled.'
+          : 'Saving is not available here. Right-click the card and choose Save image.';
+      });
+  } else {
+    const a = el('a', { href: state.cardUrl, download: filename });
+    document.body.append(a); a.click(); a.remove();
+    status.textContent = 'Saved to your downloads.';
+  }
+}
+function statsText() {
+  const s = state.stats;
+  const bits = [num(s.prompts) + ' prompts', num(s.activeDays) + ' active days'];
+  if (s.streak) bits.push(s.streak.len + '-day streak');
+  bits.push('busiest hour ' + hourLabel(s.peakHour));
+  return 'My ' + s.year + ' with Claude: ' + bits.join(' · ') + '. ' + (PERSONAS[s.persona] || PERSONAS.afternoon)[0] + '.';
+}
+function copyStats() {
+  const status = $('card-status'), text = statsText();
+  const done = () => { status.textContent = 'Copied: ' + text; };
+  const manual = () => { status.textContent = 'Copy this: ' + text; };
+  try { navigator.clipboard.writeText(text).then(done, manual); } catch (e) { manual(); }
+}
+
+/* ---------- Sample numbers, clearly marked as such ---------- */
+function sampleStats(year) {
+  let seed = 20261;
+  const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  const start = new Date(year, 0, 1), n = Math.round((new Date(year + 1, 0, 1) - start) / 86400000);
+  const days = [], weekdays = new Array(7).fill(0), months = new Array(12).fill(0);
+  for (let i = 0; i < n; i++) {
+    const d = new Date(year, 0, 1 + i), dow = d.getDay();
+    const season = .55 + .45 * Math.sin((i / n) * Math.PI * 1.6 + .4);
+    const off = (dow === 0 || dow === 6) ? rnd() < .62 : rnd() < .16;
+    const v = off ? 0 : Math.round((6 + rnd() * 58) * season * (rnd() < .06 ? 2.6 : 1));
+    days.push(v); weekdays[dow] += v; months[d.getMonth()] += v;
+  }
+  const hoursShape = [2, 1, 0, 0, 0, 1, 2, 5, 14, 30, 44, 48, 30, 34, 50, 56, 47, 34, 20, 16, 19, 15, 9, 5];
+  const prompts = days.reduce((a, b) => a + b, 0), shapeSum = hoursShape.reduce((a, b) => a + b, 0);
+  const hours = hoursShape.map(v => Math.round(v / shapeSum * prompts));
+  let run = 0, best = 0, bestEnd = 0, busiest = 0, active = 0, first = -1;
+  days.forEach((v, i) => {
+    if (v) { active++; run++; if (first < 0) first = i; if (run > best) { best = run; bestEnd = i; } if (v > days[busiest]) busiest = i; }
+    else run = 0;
+  });
+  const iso = i => { const d = new Date(year, 0, 1 + i); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  return {
+    v: 1, year, sources: { code: true, chat: false }, prompts, sessions: 612, activeDays: active, daysInYear: n,
+    streak: { len: best, from: iso(bestEnd - best + 1), to: iso(bestEnd) },
+    busiest: { date: iso(busiest), prompts: days[busiest] }, first: iso(first),
+    days, hours, weekdays, months, peakHour: 15, persona: 'afternoon',
+    weekendShare: (weekdays[0] + weekdays[6]) / prompts,
+    toolCalls: 48210,
+    tools: [{ name: 'Bash', count: 15120 }, { name: 'Read', count: 12480 }, { name: 'Edit', count: 9310 }, { name: 'Grep', count: 5040 }, { name: 'Write', count: 3120 }, { name: 'WebSearch', count: 1210 }],
+    models: [{ name: 'Sonnet', share: .58 }, { name: 'Opus', share: .34 }, { name: 'Haiku', share: .08 }],
+    outputTokens: 9400000, wordsTyped: 214000, wordsWritten: 1860000, activeHours: 388,
+    marathon: { prompts: 143, hours: 6.4, date: iso(busiest) },
+    folders: [{ name: 'storefront', count: 2210 }, { name: 'design-system', count: 1640 }, { name: 'notes', count: 730 }],
+  };
+}
+
+/* ---------- Start-up ---------- */
+function start(saved) {
+  const now = new Date(), thisYear = now.getFullYear();
+  const preferred = now.getMonth() < 2 ? thisYear - 1 : thisYear;
+  const year = $('year');
+  for (const y of [thisYear, thisYear - 1]) year.append(el('option', { value: y, text: y }));
+  year.value = String(saved && saved.year || preferred);
+  year.addEventListener('change', () => { state.year = +year.value; drawSample(); });
+  state.year = +year.value;
+
+  const ua = navigator.userAgent;
+  const mine = /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'Mac' : /Linux|X11/.test(ua) ? 'Linux' : '';
+  const hints = [
+    ['Windows', '%USERPROFILE%\\.claude\\projects', 'paste it in the address bar'],
+    ['Mac', '~/.claude/projects', 'press Cmd Shift G, then paste'],
+    ['Linux', '~/.claude/projects', 'press Ctrl L, then paste'],
+  ];
+  $('paths').append(...hints.map(([os, path, how]) => el('div', { class: 'path' + (os === mine ? ' mine' : '') },
+    el('span', { class: 'label', text: os }),
+    el('code', { text: path, title: how }),
+    el('button', {
+      class: 'copy', type: 'button', 'aria-label': 'Copy the ' + os + ' path',
+      onclick: e => {
+        const b = e.currentTarget;
+        const say = t => { b.textContent = t; setTimeout(() => { b.textContent = 'Copy'; }, 1600); };
+        try { navigator.clipboard.writeText(path).then(() => say('Copied'), () => say('Select it')); } catch (err) { say('Select it'); }
+      },
+    }, 'Copy'))));
+
+  $('pick-folder').addEventListener('click', () => $('in-folder').click());
+  $('pick-file').addEventListener('click', () => $('in-file').click());
+  for (const id of ['in-folder', 'in-file']) $(id).addEventListener('change', e => {
+    const files = [...e.target.files];
+    e.target.value = '';
+    if (files.length) run(files);
+  });
+  $('see-sample').addEventListener('click', () => show(sampleStats(+year.value), true));
+  $('scan-cancel').addEventListener('click', () => { state.cancel = true; });
+  $('restart').addEventListener('click', () => { state.stats = null; setView('setup'); refreshLast(); });
+  $('prev').addEventListener('click', () => go(current() - 1));
+  $('next').addEventListener('click', () => go(current() + 1));
+  let ticking = false;
+  $('deck').addEventListener('scroll', () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => { ticking = false; mark(); });
+  });
+  addEventListener('keydown', e => {
+    if ($('story').hidden || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); go(current() + 1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); go(current() - 1); }
+  });
+  addEventListener('resize', () => { if (!$('story').hidden) mark(); });
+
+  let depth = 0;
+  addEventListener('dragenter', e => { if ($('setup').hidden) return; e.preventDefault(); depth++; document.body.classList.add('dropping'); });
+  addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; document.body.classList.remove('dropping'); } });
+  addEventListener('dragover', e => { e.preventDefault(); });
+  addEventListener('drop', async e => {
+    e.preventDefault();
+    depth = 0;
+    document.body.classList.remove('dropping');
+    if ($('setup').hidden) return;
+    try { run(await filesFromDrop(e.dataTransfer)); }
+    catch (err) { fail('That drop could not be read. Use the Choose buttons instead.'); }
+  });
+
+  $('open-last').addEventListener('click', () => { const last = readLast(); if (last) show(last, false); });
+  $('forget-last').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch (e) {} refreshLast(); });
+  refreshLast();
+  drawSample();
+  if (saved && saved.stats && saved.stats.v === 1) show(saved.stats, saved.sample);
+}
+function readLast() {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); return s && s.v === 1 && Array.isArray(s.days) ? s : null; }
+  catch (e) { return null; }
+}
+function refreshLast() { $('open-last').hidden = $('forget-last').hidden = !readLast(); }
+async function drawSample() {
+  const was = state.sample;
+  state.sample = true;
+  const canvas = await renderCard(sampleStats(+$('year').value), 'post');
+  state.sample = was;
+  canvas.toBlob(b => { if (b) $('sample-img').src = URL.createObjectURL(b); }, 'image/png');
+}
+
+// A republish reloads the page for anyone who has it open: keep their recap through it.
+window.claude?.hot?.snapshot?.(() => ({ stats: state.stats, sample: state.sample, year: state.year }));
+// window.YEAR_WITH_CLAUDE is set when recap.js made this page with the totals already counted.
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? window.YEAR_WITH_CLAUDE ?? {});
+window.claude?.use?.('downloads').then(d => { downloads = d; updateSaveUi(); }, () => {});
+</script>
+</body>
+</html>

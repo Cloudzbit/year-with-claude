@@ -1,0 +1,13 @@
+{
+  "name": "year-with-claude",
+  "version": "1.0.0",
+  "private": true,
+  "description": "An unofficial recap of your year with Claude, counted from the history already on your computer.",
+  "bin": { "year-with-claude": "recap.js" },
+  "files": ["recap.js", "core.js", "index.html"],
+  "scripts": {
+    "recap": "node recap.js",
+    "build": "node build.js"
+  },
+  "engines": { "node": ">=18" }
+}
